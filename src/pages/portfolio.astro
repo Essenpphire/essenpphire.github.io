@@ -1,0 +1,39 @@
+---
+import { getEntry, render } from "astro:content";
+import Markdown from "@components/misc/Markdown.astro";
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+
+const sections = await Promise.all(
+  ["portfolio/researches", "portfolio/works"].map(async (id) => {
+    const entry = await getEntry("spec", id);
+    if (!entry) throw new Error(`Missing portfolio content: ${id}`);
+    return render(entry);
+  }),
+);
+---
+<MainGridLayout headings={sections.flatMap(section => section.headings)} title="作品集">
+  <div class="grid gap-6 min-w-0">
+    {sections.map(({ Content }) => (
+      <section class="card-base min-w-0 px-5 sm:px-9 py-6">
+        <Markdown class="portfolio-content mt-2">
+          <Content />
+        </Markdown>
+      </section>
+    ))}
+  </div>
+</MainGridLayout>
+
+<style is:global>
+  .portfolio-content p:has(img) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    text-align: center;
+  }
+  .portfolio-content p img { width: 100%; margin: 0; border-radius: 0.75rem; }
+  .portfolio-content p:has(img) em { font-size: 0.875rem; font-style: normal; }
+  @media (min-width: 640px) {
+    .portfolio-content p:has(img) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .portfolio-content p:has(img) em { grid-row: 2; }
+  }
+</style>

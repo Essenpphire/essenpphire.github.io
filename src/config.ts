@@ -8,16 +8,16 @@ import type {
 import { LinkPreset } from "./types/config";
 
 export const siteConfig: SiteConfig = {
-	title: "緋雲的技术小站",
-	subtitle: "QwQ",
+	title: "緋雲书屋",
+	subtitle: "不止于技术",
 	lang: "zh_CN", // Language code, e.g. 'en', 'zh_CN', 'ja', etc.
 	themeColor: {
-		hue: 250, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
-		fixed: false, // Hide the theme color picker for visitors
+		hue: 200, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
+		fixed: true, // Hide the theme color picker for visitors
 	},
 	banner: {
-		enable: false,
-		src: "assets/images/banner.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
+		enable: true,
+		src: "assets/images/banner.jpg", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 		position: "center", // Equivalent to object-position, only supports 'top', 'center', 'bottom'. 'center' by default
 		credit: {
 			enable: false, // Display the credit text of the banner image
@@ -44,18 +44,21 @@ export const navBarConfig: NavBarConfig = {
 		LinkPreset.Home,
 		LinkPreset.Archive,
 		LinkPreset.About,
-		{
-			name: "GitHub",
-			url: "https://github.com/saicaca/fuwari", // Internal links should not include the base path, as it is automatically added
-			external: true, // Show an external link icon and will open in a new tab
-		},
+		LinkPreset.Portfolio,
+		// 自定义的友链页面
+		LinkPreset.Friends
+		//{
+		//	name: "GitHub",
+		//	url: "https://github.com/saicaca/fuwari", // Internal links should not include the base path, as it is automatically added
+		//	external: true, // Show an external link icon and will open in a new tab
+		//},
 	],
 };
 
 export const profileConfig: ProfileConfig = {
 	avatar: "assets/images/avatar.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	name: "緋雲",
-	bio: "站点建设中，敬请期待。",
+	bio: "一個沒有脫離低級趣味的人。",
 	links: [
 		{
 			name: "bilibili",
@@ -64,11 +67,11 @@ export const profileConfig: ProfileConfig = {
 			// `pnpm add @iconify-json/<icon-set-name>`
 			url: "https://space.bilibili.com/491475707",
 		},
-		//{
-		//	name: "Steam",
-		//	icon: "fa6-brands:steam",
-		//	url: "https://store.steampowered.com",
-		//},
+		{
+			name: "Steam",
+			icon: "fa6-brands:steam",
+			url: "https://steamcommunity.com/id/new_era_lolicon/",
+		},
 		{
 			name: "GitHub",
 			icon: "fa6-brands:github",
@@ -88,3 +91,29 @@ export const expressiveCodeConfig: ExpressiveCodeConfig = {
 	// Please select a dark theme, as this blog theme currently only supports dark background color
 	theme: "github-dark",
 };
+
+export interface FriendLink {
+  name: string;
+  url: string;
+  description: string;
+  avatar?: string;
+  // avatar 支持三种格式：
+  // 1. 外部链接：以 http:// 或 https:// 开头
+  // 2. public 目录：以 / 开头，如 /images/avatar.jpg
+  // 3. 本地路径：相对于 src 目录，如 assets/images/avatar.jpg
+}
+
+export const friendLinks: FriendLink[] = [
+  {
+    name: "knhuui",
+    url: "https://knhuui2-kh.github.io/",
+    description: "",
+    avatar: "assets/images/friends/miku.jpg",
+  },
+  {
+	name: "金元宝",
+    url: "https://gold-rsc.github.io/",
+    description: "这个人很懒，没有留下内容",
+    avatar: "assets/images/friends/gold_rsc.jpg",
+  }  
+];
