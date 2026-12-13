@@ -3,7 +3,7 @@ title: 【EGS100-03】EGS Agent调教指南
 published: 2026-09-24
 tags: [指南, 开发, Agent]
 category: EchoGameStudio
-draft: true
+draft: false
 ---
 
 :::tip
