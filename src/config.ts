@@ -56,7 +56,7 @@ export const navBarConfig: NavBarConfig = {
 };
 
 export const profileConfig: ProfileConfig = {
-	avatar: "assets/images/avatar.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
+	avatar: "/avatar.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	name: "緋雲",
 	bio: "一個沒有脫離低級趣味的人。",
 	links: [
@@ -115,5 +115,11 @@ export const friendLinks: FriendLink[] = [
     url: "https://gold-rsc.github.io/",
     description: "这个人很懒，没有留下内容",
     avatar: "assets/images/friends/gold_rsc.jpg",
-  }  
+  },
+  {
+    name: "mareep",
+    url: "https://www.mareep.cn/",
+    description: "",
+    avatar: "https://www.mareep.cn/wp-content/uploads/2023/08/QQ图片20230805211435.jpg",
+  }
 ];
