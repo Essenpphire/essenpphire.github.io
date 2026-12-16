@@ -44,14 +44,22 @@ import { Icon } from "astro-icon/components";
 
 	const container = document.getElementById("music-player")!;
 	const loading = container.querySelector(".player-loading")!;
+	const musicEnabled = document.querySelector<HTMLInputElement>("#music-enabled")!;
+	musicEnabled.checked = !document.documentElement.hasAttribute("data-music-disabled");
 	const player = new APlayer({
 		container,
 		fixed: true,
 		mini: true,
 		listFolded: true,
 		theme: "var(--player-accent)",
-		autoplay: true,
+		autoplay: musicEnabled.checked,
 		audio,
+	});
+
+	musicEnabled.addEventListener("change", () => {
+		document.documentElement.toggleAttribute("data-music-disabled", !musicEnabled.checked);
+		localStorage.setItem("musicPlayer", String(musicEnabled.checked));
+		if (!musicEnabled.checked) player.pause();
 	});
 
 	// 修复调整缩放后进度条和音量条拖动问题
@@ -87,7 +95,7 @@ import { Icon } from "astro-icon/components";
 	const icons = document.querySelector<HTMLTemplateElement>("#player-icons")!.content;
 	const cover = container.querySelector(".aplayer-pic")!;
 	const toggle = container.querySelector(".aplayer-miniswitcher button")!;
-	cover.append(loading.querySelector(".record-layer")!);
+	cover.after(loading.querySelector(".record-layer")!);
 	toggle.replaceChildren(loading.querySelector(".expand")!);
 	for (const key of ["back", "forward", "menu"]) {
 		container.querySelector(`.aplayer-icon-${key}`)!.replaceChildren(icons.querySelector(`.${key}`)!);
@@ -108,6 +116,7 @@ import { Icon } from "astro-icon/components";
 </script>
 
 <style is:global>
+	html[data-music-disabled] #music-player { display: none; }
 	#music-player {
 		--player-accent: oklch(0.46 0.13 var(--hue));
 		--player-text: oklch(0.29 0.025 var(--hue));
@@ -133,8 +142,6 @@ import { Icon } from "astro-icon/components";
 	}
 	#music-player .player-loading .record-layer {
 		position: relative;
-		width: 66px;
-		height: 66px;
 		opacity: 1;
 	}
 	#music-player .player-loading .expand { width: var(--handle); height: 2rem; }
@@ -170,12 +177,16 @@ import { Icon } from "astro-icon/components";
 	#music-player .aplayer-miniswitcher button { opacity: 1; color: var(--player-accent); }
 	#music-player .aplayer-miniswitcher svg { width: 100%; height: 2rem; }
 	#music-player .aplayer-miniswitcher path { fill: var(--player-accent); }
+	/* Fade the cover independently so it never shows through the glass. */
+	#music-player .aplayer-pic { transition: opacity 420ms ease-in-out; }
+	#music-player.aplayer-narrow .aplayer-pic { opacity: 0; }
 	#music-player .record-layer {
 		position: absolute;
-		inset: 0;
+		inset: 0 auto auto 0;
+		width: 66px;
+		height: 66px;
 		display: grid;
 		place-items: center;
-		background: var(--card-bg);
 		pointer-events: none;
 		opacity: 0;
 		transition: opacity 420ms ease-in-out;
@@ -188,7 +199,7 @@ import { Icon } from "astro-icon/components";
 		transition: background-color 180ms ease;
 	}
 	@media (hover: hover) {
-		#music-player.aplayer-narrow .aplayer-pic:hover .record-layer::after {
+		#music-player.aplayer-narrow .aplayer-pic:hover + .record-layer::after {
 			background-color: rgb(0 0 0 / 22%);
 		}
 	}
@@ -204,7 +215,7 @@ import { Icon } from "astro-icon/components";
 		transform-origin: center;
 		animation: record-spin 4s linear infinite paused;
 	}
-	#music-player :is(.player-loading, .aplayer-pic) .record { aspect-ratio: 1; }
+	#music-player .record-layer .record { aspect-ratio: 1; }
 	#music-player.aplayer-narrow .record, #music-player .player-loading .record { scale: 1; }
 	#music-player.is-playing .record { animation-play-state: running; }
 	#music-player .tonearm {
@@ -232,7 +243,7 @@ import { Icon } from "astro-icon/components";
 		#music-player .record { scale: 1; animation-duration: 12s; }
 		#music-player.is-playing .tonearm { animation: none; }
 		#music-player .tonearm { transition-duration: 240ms; }
-		#music-player .record-layer { transition-duration: 240ms; }
+		#music-player :is(.record-layer, .aplayer-pic) { transition-duration: 240ms; }
 	}
 	#music-player .aplayer-list {
 		background: var(--card-bg);

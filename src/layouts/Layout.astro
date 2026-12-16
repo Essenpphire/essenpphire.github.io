@@ -130,6 +130,7 @@ const bannerOffset =
 			}
 
 			const root = document.documentElement;
+			root.toggleAttribute('data-music-disabled', localStorage.getItem('musicPlayer') === 'false');
 			root.dataset.scene = localStorage.getItem('scene') || 'default';
 			root.dataset.background = localStorage.getItem('background') || 'half';
 			root.dataset.effect = localStorage.getItem('effect') || 'none';

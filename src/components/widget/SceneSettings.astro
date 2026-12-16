@@ -36,6 +36,15 @@ const groups = [
             </legend>
             <input id="glass-transparency" type="range" min="0" max="100" class="block w-full h-6 accent-[var(--primary)]" />
         </fieldset>}
+        {index === 1 && <fieldset>
+            <legend class="text-lg font-bold mb-2 text-neutral-900 dark:text-neutral-100">杂项</legend>
+            {[["cloud-motion", "动态云层"], ["music-enabled", "音乐播放器"]].map(([id, label]) => (
+                <label class="flex items-center justify-between h-10 cursor-pointer text-black/75 dark:text-white/75">
+                    {label}
+                    <input id={id} type="checkbox" role="switch" checked />
+                </label>
+            ))}
+        </fieldset>}
         {index === 0 && <DisplaySettings client:load defaultHue={siteConfig.themeColor.hue} resetIcon={resetIcon} />}
     </section>
 ))}
@@ -45,6 +54,28 @@ const groups = [
     legend { display: flex; align-items: center; gap: .5rem; }
     legend::before { content: ''; width: .25rem; height: 1rem; background: var(--primary); border-radius: 1rem; }
     .scene-panel button[aria-pressed=true] { color: var(--btn-content); background: var(--btn-regular-bg); box-shadow: inset 0 0 0 1px var(--primary); }
+    input[role=switch] {
+        appearance: none;
+        cursor: pointer;
+        width: 2.625rem;
+        height: 1.5rem;
+        padding: .1875rem;
+        border-radius: 2rem;
+        background: color-mix(in srgb, currentColor 25%, transparent);
+        transition: background-color .2s;
+    }
+    input[role=switch]::before {
+        content: "";
+        display: block;
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 50%;
+        background: var(--card-bg);
+        transition: transform .2s;
+    }
+    input[role=switch]:checked { background: var(--primary); }
+    input[role=switch]:checked::before { transform: translateX(1.125rem); }
+    input[role=switch]:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 </style>
 
 <script>
@@ -96,6 +127,17 @@ const groups = [
         root.dataset[key] = value;
         localStorage.setItem(key, value);
     }
+    const cloudMotion = document.querySelector<HTMLInputElement>("#cloud-motion")!;
+    cloudMotion.checked = localStorage.getItem("cloudMotion") !== "false";
+    function syncCloudMotion() {
+        const active = root.dataset.scene === "feiyun" && root.dataset.background === "half";
+        root.toggleAttribute("data-cloud-motion", active && cloudMotion.checked);
+        window.dispatchEvent(new Event("scenechange"));
+    }
+    cloudMotion.addEventListener("change", () => {
+        localStorage.setItem("cloudMotion", String(cloudMotion.checked));
+        syncCloudMotion();
+    });
     function applyScene() {
         const scene = root.dataset.scene as keyof typeof scenePresets;
         const plain = scene === "default" && root.dataset.background !== "full";
@@ -115,7 +157,7 @@ const groups = [
                 button.setAttribute("aria-pressed", String(root.dataset[group.dataset.setting!] === button.value));
             }
         }
-        window.dispatchEvent(new Event("scenechange"));
+        syncCloudMotion();
     }
     for (const group of groups) {
         const key = group.dataset.setting!;

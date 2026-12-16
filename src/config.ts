@@ -142,5 +142,11 @@ export const friendLinks: FriendLink[] = [
     url: "https://www.mareep.cn/",
     description: "",
     avatar: "https://www.mareep.cn/wp-content/uploads/2023/08/QQ图片20230805211435.jpg",
-  }
+  },
+  {
+    name: "Qinnivka",
+    url: "https://qinnivka.tech/",
+    description: "qinnivka's personal webblog！",
+    avatar: "assets/images/friends/qinnivka.png",
+}
 ];
