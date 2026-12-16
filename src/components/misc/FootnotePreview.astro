@@ -1,0 +1,114 @@
+<footnote-preview popover="manual" role="region" aria-label="脚注预览"
+    class="float-panel float-panel-closed text-90 text-sm leading-6 motion-reduce:transition-none">
+    <div class="max-h-[45vh] overflow-auto rounded-[inherit] px-4 py-3"></div>
+</footnote-preview>
+
+<script>
+    class FootnotePreview extends HTMLElement {
+        connectedCallback() {
+            const root = this.previousElementSibling;
+            if (!root || !('showPopover' in HTMLElement.prototype)) return;
+            const refs = root.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]');
+            if (!refs.length) return;
+            const body = this.querySelector('div')!;
+            let active: HTMLAnchorElement | undefined;
+            let timer: number;
+            const close = () => {
+                clearTimeout(timer);
+                active = undefined;
+                this.classList.add('float-panel-closed');
+                Promise.allSettled(this.getAnimations().map(animation => animation.finished)).then(() => {
+                    if (!active && this.isConnected) this.hidePopover();
+                });
+            };
+            const leave = () => {
+                clearTimeout(timer);
+                timer = window.setTimeout(close, 220);
+            };
+            const position = () => {
+                if (!active) return;
+                const r = active.getBoundingClientRect();
+                const { clientWidth: w, clientHeight: h } = document.documentElement;
+                if (r.bottom < 0 || r.top > h) return close();
+                const left = r.left + (r.width - this.offsetWidth) / 2;
+                const above = r.top - this.offsetHeight - 8;
+                this.toggleAttribute('below', above < 12);
+                this.style.left = `${Math.max(12, Math.min(left, w - this.offsetWidth - 12))}px`;
+                this.style.top = `${above >= 12 ? above : Math.max(12, Math.min(r.bottom + 8, h - this.offsetHeight - 12))}px`;
+            };
+            this.onpointerenter = () => clearTimeout(timer);
+            this.onpointerleave = e => { if (e.pointerType !== 'touch') leave(); };
+            this.addEventListener('focusin', () => clearTimeout(timer));
+            this.addEventListener('focusout', leave);
+            for (const ref of refs) {
+                const note = document.getElementById(ref.hash.slice(1));
+                if (!note) continue;
+                const open = () => {
+                    clearTimeout(timer);
+                    active = ref;
+                    const copy = note.cloneNode(true) as HTMLElement;
+                    copy.querySelectorAll('[data-footnote-backref]').forEach(el => el.remove());
+                    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                    body.replaceChildren(...Array.from(copy.childNodes));
+                    this.showPopover();
+                    position();
+                    this.classList.remove('float-panel-closed');
+                };
+                ref.onpointerenter = e => { if (e.pointerType === 'mouse') open(); };
+                ref.onpointerleave = e => { if (e.pointerType === 'mouse') leave(); };
+                ref.onfocus = () => { if (ref.matches(':focus-visible')) open(); };
+                ref.onblur = leave;
+                ref.onclick = e => {
+                    if (('pointerType' in e && e.pointerType === 'touch') || (e.detail && matchMedia('(hover: none)').matches)) {
+                        e.preventDefault();
+                        active === ref ? close() : open();
+                    } else close();
+                };
+            }
+            this.controller = new AbortController();
+            const { signal } = this.controller;
+            document.addEventListener('pointerdown', e => {
+                const target = e.target as Node;
+                if (!this.contains(target) && !active?.contains(target)) close();
+            }, { signal });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }, { signal });
+            window.addEventListener('resize', position, { signal });
+            window.addEventListener('scroll', position, { signal, passive: true });
+        }
+        private controller?: AbortController;
+        disconnectedCallback() { this.controller?.abort(); }
+    }
+    if (!customElements.get('footnote-preview')) customElements.define('footnote-preview', FootnotePreview);
+</script>
+
+<style>
+    footnote-preview {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        width: min(22rem, 100vw - 24px);
+        overflow: visible;
+        padding: 0;
+        overflow-wrap: anywhere;
+        border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    footnote-preview :global(a) { color: var(--primary); }
+    footnote-preview :global(a:hover) { text-decoration: underline; }
+    footnote-preview :global(p + p) { margin-top: 0.35rem; }
+    footnote-preview::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 0.875rem;
+        height: 0.875rem;
+        background: inherit;
+        border-right: inherit;
+        border-bottom: inherit;
+        transform: translate(-50%, -50%) rotate(45deg);
+    }
+    footnote-preview[below]::after {
+        top: 0;
+        transform: translate(-50%, -50%) rotate(225deg);
+    }
+</style>

@@ -12,6 +12,7 @@ import rehypeComponents from "rehype-components"; /* Render the custom directive
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import remarkDirective from "remark-directive"; /* Handle directives */
+import remarkFootnotesExtra from "remark-footnotes-extra";
 import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
@@ -103,12 +104,20 @@ export default defineConfig({
 		sitemap(),
 	],
 	markdown: {
+		remarkRehype: {
+			footnoteLabel: "脚注",
+			footnoteLabelTagName: "h1",
+			footnoteLabelProperties: {},
+			footnoteBackContent: "⤴",
+			footnoteBackLabel: (index) => `返回正文第 ${index + 1} 处脚注`,
+		},
 		remarkPlugins: [
 			remarkMath,
 			remarkReadingTime,
 			remarkExcerpt,
 			remarkGithubAdmonitionsToDirectives,
 			remarkDirective,
+			remarkFootnotesExtra,
 			remarkSectionize,
 			parseDirectiveNode,
 		],

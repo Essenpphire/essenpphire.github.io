@@ -1,0 +1,257 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<div id="music-player">
+<a class="player-loading" href="https://music.163.com/#/playlist?id=8118398763" target="_blank" rel="noopener noreferrer" aria-label="在网易云音乐打开歌单">
+	<div class="record-layer overflow-hidden">
+		<svg class="record" viewBox="0 0 64 64" aria-hidden="true"
+			fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+			<circle cx="32" cy="32" r="30.5" />
+			<circle cx="32" cy="32" r="10" />
+			<circle cx="32" cy="32" r="1.65" />
+			<path d="M32 7a25 25 0 0 1 16.1 5.88M51.15 15.93A25 25 0 0 1 57 32
+				M32 12a20 20 0 0 1 20 20M32 17a15 15 0 0 1 15 15
+				M7 32a25 25 0 0 0 25 25M12 32a20 20 0 0 0 11.55 18.13
+				M27 51.36A20 20 0 0 0 32 52M17 32a15 15 0 0 0 1.64 6.81
+				M20.51 41.64A15 15 0 0 0 32 47" />
+		</svg>
+		<svg class="tonearm" viewBox="0 0 66 66" aria-hidden="true">
+			<g stroke-linecap="round" stroke-linejoin="round">
+				<path d="M56 9 Q65 30 58 41 L54 46" stroke="var(--card-bg)" stroke-width="4.5" />
+				<path d="M56 9 Q65 30 58 41 L54 46" stroke="currentColor" stroke-width="2" />
+				<rect x="52" y="42" width="5" height="9" rx="1.4" transform="rotate(38 54.5 46.5)" stroke="var(--card-bg)" />
+			</g>
+			<circle cx="58" cy="12" r="4.3" stroke="var(--card-bg)" stroke-width="1.5" />
+			<circle cx="58" cy="12" r="1.6" style="fill:var(--card-bg)" />
+		</svg>
+	</div>
+	<Icon is:inline name="material-symbols:chevron-right-rounded" class="expand" />
+</a>
+</div>
+<template id="player-icons">
+	<Icon is:inline name="material-symbols:skip-previous-rounded" class="back" />
+	<Icon is:inline name="material-symbols:skip-next-rounded" class="forward" />
+	<Icon is:inline name="material-symbols:queue-music-rounded" class="menu" />
+	<Icon is:inline name="material-symbols:play-arrow-rounded" class="play" />
+	<Icon is:inline name="material-symbols:pause-rounded" class="pause" />
+</template>
+
+<script>
+	import APlayer from "aplayer";
+	import "aplayer/dist/APlayer.min.css";
+	import audio from "./music-list.json";
+
+	const container = document.getElementById("music-player")!;
+	const loading = container.querySelector(".player-loading")!;
+	const player = new APlayer({
+		container,
+		fixed: true,
+		mini: true,
+		listFolded: true,
+		theme: "var(--player-accent)",
+		autoplay: true,
+		audio,
+	});
+
+	// 修复调整缩放后进度条和音量条拖动问题
+	const bar = container.querySelector<HTMLElement>(".aplayer-bar-wrap")!;
+	for (const event of ["mousedown", "touchstart"]) {
+		bar.addEventListener(event, (e) => e.stopImmediatePropagation(), true);
+	}
+	function previewSeek(event: PointerEvent) {
+		const { left, width } = bar.getBoundingClientRect();
+		const ratio = Math.max(0, Math.min(1, (event.clientX - left) / width));
+		player.bar.set("played", ratio, "width");
+		const seconds = Math.floor(ratio * player.duration);
+		player.template.ptime.textContent = [Math.floor(seconds / 60), seconds % 60]
+			.map((value) => String(value).padStart(2, "0")).join(":");
+		return ratio;
+	}
+	bar.addEventListener("pointerdown", (event) => {
+		if (!event.isPrimary || event.button !== 0 || !player.duration) return;
+		bar.setPointerCapture(event.pointerId);
+		player.disableTimeupdate = true;
+		previewSeek(event);
+	});
+	bar.addEventListener("pointermove", (event) => {
+		if (bar.hasPointerCapture(event.pointerId)) previewSeek(event);
+	});
+	bar.addEventListener("pointerup", (event) => {
+		if (bar.hasPointerCapture(event.pointerId)) player.seek(previewSeek(event) * player.duration);
+	});
+	bar.addEventListener("lostpointercapture", () => {
+		player.disableTimeupdate = false;
+	});
+
+	const icons = document.querySelector<HTMLTemplateElement>("#player-icons")!.content;
+	const cover = container.querySelector(".aplayer-pic")!;
+	const toggle = container.querySelector(".aplayer-miniswitcher button")!;
+	cover.append(loading.querySelector(".record-layer")!);
+	toggle.replaceChildren(loading.querySelector(".expand")!);
+	for (const key of ["back", "forward", "menu"]) {
+		container.querySelector(`.aplayer-icon-${key}`)!.replaceChildren(icons.querySelector(`.${key}`)!);
+	}
+	toggle.setAttribute("aria-label", "展开/收起音乐播放器");
+	const playButton = container.querySelector(".aplayer-icon-play")!;
+	const playIcon = icons.querySelector(".play")!;
+	const pauseIcon = icons.querySelector(".pause")!;
+	function syncPlayback() {
+		const playing = !player.audio.paused && !player.audio.ended;
+		container.classList.toggle("is-playing", playing);
+		playButton.replaceChildren(playing ? pauseIcon : playIcon);
+	}
+	for (const event of ["play", "playing", "pause", "ended", "error"]) {
+		player.audio.addEventListener(event, syncPlayback);
+	}
+	syncPlayback();
+</script>
+
+<style is:global>
+	#music-player {
+		--player-accent: oklch(0.46 0.13 var(--hue));
+		--player-text: oklch(0.29 0.025 var(--hue));
+		--player-muted: oklch(0.48 0.03 var(--hue));
+		--handle: 2rem;
+		--player-scale: 1.25;
+		position: fixed;
+		inset: auto auto 0 0;
+		z-index: 99;
+		zoom: var(--player-scale);
+		max-width: min(calc(400px + var(--handle)), 100vw / var(--player-scale));
+		background: transparent;
+		color: var(--player-text);
+		font-family: inherit;
+		border-radius: 0 var(--radius-large) 0 0;
+	}
+	#music-player .player-loading {
+		display: flex;
+		align-items: center;
+		background: var(--btn-regular-bg);
+		color: var(--player-accent);
+		border-radius: 0 .75rem .75rem 0;
+	}
+	#music-player .player-loading .record-layer {
+		position: relative;
+		width: 66px;
+		height: 66px;
+		opacity: 1;
+	}
+	#music-player .player-loading .expand { width: var(--handle); height: 2rem; }
+	#music-player.aplayer-fixed { width: calc(400px + var(--handle)); }
+	#music-player.aplayer-narrow { width: calc(66px + var(--handle)); }
+	#music-player.aplayer-narrow .aplayer-notice { display: none; }
+	@media (max-width: 480px) {
+		body:has(astro-dev-toolbar) #music-player { bottom: 3.5rem; }
+	}
+	.dark #music-player {
+		--player-accent: oklch(0.83 0.12 var(--hue));
+		--player-text: oklch(0.94 0.015 var(--hue));
+		--player-muted: oklch(0.76 0.025 var(--hue));
+	}
+	#music-player .aplayer-body {
+		position: absolute;
+		box-shadow: 0 0 0 1px var(--line-color);
+		box-sizing: content-box;
+		max-width: min(400px, 100vw / var(--player-scale) - var(--handle));
+		padding-right: var(--handle);
+		background: var(--card-bg);
+		border-radius: 0 0.75rem 0.75rem 0;
+	}
+	#music-player .aplayer-info { border: none; }
+	#music-player .aplayer-miniswitcher {
+		width: var(--handle);
+		background: color-mix(in oklch, var(--player-accent) 16%, var(--card-bg));
+		border-radius: 0 0.75rem 0.75rem 0;
+		transition: background 0.2s;
+	}
+	#music-player .aplayer-miniswitcher:hover { background: color-mix(in oklch, var(--player-accent) 24%, var(--card-bg)); }
+	#music-player .aplayer-miniswitcher:active { background: var(--enter-btn-bg-active); }
+	#music-player .aplayer-miniswitcher button { opacity: 1; color: var(--player-accent); }
+	#music-player .aplayer-miniswitcher svg { width: 100%; height: 2rem; }
+	#music-player .aplayer-miniswitcher path { fill: var(--player-accent); }
+	#music-player .record-layer {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: var(--card-bg);
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 420ms ease-in-out;
+	}
+	#music-player .record-layer::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: rgb(0 0 0 / 0%);
+		transition: background-color 180ms ease;
+	}
+	@media (hover: hover) {
+		#music-player.aplayer-narrow .aplayer-pic:hover .record-layer::after {
+			background-color: rgb(0 0 0 / 22%);
+		}
+	}
+	#music-player .record :is(circle, path) { fill: none; }
+	#music-player.aplayer-narrow .record-layer { opacity: 1; }
+	#music-player.aplayer-narrow .aplayer-button { opacity: 0; }
+	#music-player.aplayer-narrow .aplayer-list { display: none; }
+	#music-player .record {
+		width: 50px;
+		color: var(--player-accent);
+		scale: 0.7;
+		transition: scale 420ms ease-in-out;
+		transform-origin: center;
+		animation: record-spin 4s linear infinite paused;
+	}
+	#music-player :is(.player-loading, .aplayer-pic) .record { aspect-ratio: 1; }
+	#music-player.aplayer-narrow .record, #music-player .player-loading .record { scale: 1; }
+	#music-player.is-playing .record { animation-play-state: running; }
+	#music-player .tonearm {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		color: var(--player-accent);
+		transform-origin: 56px 9px;
+		transition: transform 540ms cubic-bezier(.3, 0, .2, 1);
+	}
+	#music-player .tonearm path { fill: none; }
+	#music-player .tonearm :is(rect, circle) { fill: currentColor; }
+	#music-player.is-playing .tonearm {
+		transform: rotate(21deg);
+		animation: stylus-drift 2.6s 540ms ease-in-out infinite;
+	}
+	@keyframes stylus-drift {
+		0%, 100% { rotate: 0deg; }
+		30% { rotate: .85deg; }
+		75% { rotate: -.65deg; }
+	}
+	@keyframes record-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) {
+		#music-player .record { scale: 1; animation-duration: 12s; }
+		#music-player.is-playing .tonearm { animation: none; }
+		#music-player .tonearm { transition-duration: 240ms; }
+		#music-player .record-layer { transition-duration: 240ms; }
+	}
+	#music-player .aplayer-list {
+		background: var(--card-bg);
+		border: none;
+		border-radius: 0 var(--radius-large) 0 0;
+		margin-bottom: 66px;
+	}
+	#music-player .aplayer-list li { border-color: var(--line-divider); }
+	#music-player .aplayer-list li:hover { background: var(--btn-card-bg-hover); }
+	#music-player .aplayer-list li.aplayer-list-light { background: var(--btn-regular-bg); }
+	#music-player .aplayer-info path { fill: currentColor; }
+	#music-player .aplayer-info .aplayer-icon { color: var(--player-accent); opacity: 1; }
+	#music-player .aplayer-icon-forward { transform: none; }
+	#music-player .aplayer-info .aplayer-icon svg { width: 100%; height: 100%; }
+	#music-player :is(.aplayer-author, .aplayer-time, .aplayer-list-author, .aplayer-list-index) {
+		color: var(--player-muted);
+	}
+	#music-player .aplayer-list-light { color: var(--player-accent); }
+	#music-player .aplayer-bar-wrap { touch-action: none; }
+	#music-player .aplayer-bar { background: var(--line-color); }
+	#music-player .aplayer-loaded { background: var(--btn-regular-bg-hover); }
+</style>

@@ -8,12 +8,12 @@ import type {
 import { LinkPreset } from "./types/config";
 
 export const siteConfig: SiteConfig = {
-	title: "緋雲书屋",
+	title: "緋雲書屋",
 	subtitle: "不止于技术",
 	lang: "zh_CN", // Language code, e.g. 'en', 'zh_CN', 'ja', etc.
 	themeColor: {
 		hue: 200, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
-		fixed: true, // Hide the theme color picker for visitors
+		fixed: false, // Hide the theme color picker for visitors
 	},
 	banner: {
 		enable: true,
@@ -39,6 +39,27 @@ export const siteConfig: SiteConfig = {
 	],
 };
 
+export const scenePresets = {
+	default: {
+		name: "默认", icon: "landscape-rounded", background: "half",
+		hue: siteConfig.themeColor.hue, banner: siteConfig.banner,
+	},
+	feiyun: {
+		name: "緋雲", icon: "cloud", background: "half", hue: 0,
+		banner: {
+			...siteConfig.banner, src: "/scenes/feiyun.webp",
+			credit: { enable: true, text: "fasnakegod", url: "https://www.pixiv.net/artworks/97510148" },
+		},
+	},
+	autumn: {
+		name: "霜叶知秋", icon: "eco-rounded", background: "full", hue: 75,
+		banner: {
+			...siteConfig.banner, src: "/scenes/autumn.webp",
+			credit: { enable: true, text: "fasnakegod", url: "https://www.pixiv.net/artworks/114342410" },
+		},
+	},
+} as const;
+
 export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,
@@ -56,7 +77,7 @@ export const navBarConfig: NavBarConfig = {
 };
 
 export const profileConfig: ProfileConfig = {
-	avatar: "assets/images/avatar.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
+	avatar: "/avatar.png", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
 	name: "緋雲",
 	bio: "一個沒有脫離低級趣味的人。",
 	links: [
@@ -115,5 +136,11 @@ export const friendLinks: FriendLink[] = [
     url: "https://gold-rsc.github.io/",
     description: "这个人很懒，没有留下内容",
     avatar: "assets/images/friends/gold_rsc.jpg",
-  }  
+  },
+  {
+    name: "mareep",
+    url: "https://www.mareep.cn/",
+    description: "",
+    avatar: "https://www.mareep.cn/wp-content/uploads/2023/08/QQ图片20230805211435.jpg",
+  }
 ];

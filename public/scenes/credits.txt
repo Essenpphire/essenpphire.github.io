@@ -1,0 +1,5 @@
+樱花贴图 sakura.png 与 Canvas 飘落效果
+徐一杰 · 泡泡的博客《使用纯JavaScript实现全网页动态樱花飘落特效》
+https://bubblingxuyijie.github.io/2020/06/29/使用纯JavaScript实现全网页动态樱花飘落特效/index.html
+贴图由原文内嵌 PNG 解码，未修改。飘落效果改编为 Astro 组件，调整了时间步长、密度和旋转中心。
+原作及樱花改编部分采用 CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/

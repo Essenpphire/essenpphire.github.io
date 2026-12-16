@@ -1,0 +1,139 @@
+---
+import { icons as solid } from "@iconify-json/fa6-solid";
+import { Icon } from "astro-icon/components";
+import { scenePresets, siteConfig } from "../../config";
+import DisplaySettings from "./DisplaySettings.svelte";
+
+const resetIcon = {
+    width: solid.width,
+    height: solid.height,
+    ...solid.icons["arrow-rotate-left"],
+};
+const groups = [
+    { key: "scene", title: "样式", items: Object.entries(scenePresets).map(([key, item]) => [key, item.name, item.icon]) },
+    { key: "background", title: "背景", items: [["full", "全幅", "panorama-rounded"], ["half", "半幅", "web-asset"], ["none", "无", "block"]] },
+    { key: "effect", title: "飘落特效", items: [["sakura", "樱花", "filter-vintage"], ["snow", "雪花", "ac-unit-rounded"], ["none", "无", "block"]] },
+];
+---
+{["display-setting", "scene-setting"].map((id, index) => (
+    <section id={id} inert class="scene-panel float-panel float-panel-closed absolute transition-all w-80 right-4 p-4 space-y-4">
+        {groups.filter(group => (group.key === "scene") === (index === 0)).map(group => (
+            <fieldset data-setting={group.key}>
+                <legend class="text-lg font-bold mb-3 text-neutral-900 dark:text-neutral-100">{group.title}</legend>
+                <div class="grid grid-cols-3 gap-2">
+                    {group.items.map(([value, label, icon]) => (
+                        <button type="button" value={value} class="btn-plain gap-1 rounded-xl h-11 text-sm font-medium">
+                            <Icon is:inline name={`material-symbols:${icon}`} class="text-xl" />{label}
+                        </button>
+                    ))}
+                </div>
+            </fieldset>
+        ))}
+        {index === 1 && <fieldset>
+            <legend class="text-lg font-bold mb-3 text-neutral-900 dark:text-neutral-100">
+                <label for="glass-transparency">毛玻璃透明度</label>
+                <output for="glass-transparency" class="text-sm text-[var(--primary)] tabular-nums"></output>
+            </legend>
+            <input id="glass-transparency" type="range" min="0" max="100" class="block w-full h-6 accent-[var(--primary)]" />
+        </fieldset>}
+        {index === 0 && <DisplaySettings client:load defaultHue={siteConfig.themeColor.hue} resetIcon={resetIcon} />}
+    </section>
+))}
+
+<style>
+    .scene-panel { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 6rem); overflow-y: auto; }
+    legend { display: flex; align-items: center; gap: .5rem; }
+    legend::before { content: ''; width: .25rem; height: 1rem; background: var(--primary); border-radius: 1rem; }
+    .scene-panel button[aria-pressed=true] { color: var(--btn-content); background: var(--btn-regular-bg); box-shadow: inset 0 0 0 1px var(--primary); }
+</style>
+
+<script>
+    import { scenePresets } from "../../config";
+    import { setHue } from "../../utils/setting-utils";
+    import { url } from "../../utils/url-utils";
+
+    for (const [triggerId, panelId] of [["display-settings-switch", "display-setting"], ["scene-switch", "scene-setting"]]) {
+        const trigger = document.getElementById(triggerId);
+        const panel = document.getElementById(panelId);
+        if (!trigger || !panel) continue;
+        trigger.setAttribute("aria-controls", panelId);
+        const open = (show: boolean) => {
+            panel.inert = !show;
+            panel.classList.toggle("float-panel-closed", !show);
+            trigger.setAttribute("aria-expanded", String(show));
+        };
+        open(false);
+        trigger.onclick = () => open(panel.inert);
+        document.addEventListener("click", event => {
+            if (event.target instanceof Node && !trigger.contains(event.target) && !panel.contains(event.target)) open(false);
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !panel.inert) {
+                open(false);
+                trigger.focus();
+            }
+        });
+    }
+
+    const root = document.documentElement;
+    const glass = document.querySelector<HTMLInputElement>("#glass-transparency")!;
+    const percentage = document.querySelector<HTMLOutputElement>('output[for="glass-transparency"]')!;
+    function updateGlass() {
+        const value = glass.valueAsNumber;
+        percentage.value = `${value}%`;
+        root.style.setProperty("--glass-opacity", `${100 - value}%`);
+        root.toggleAttribute("data-glass", value > 0);
+    }
+    glass.addEventListener("input", () => {
+        updateGlass();
+        localStorage.setItem("glassTransparency", glass.value);
+    });
+    const banner = document.querySelector<HTMLImageElement>("#banner img");
+    const defaultSrc = banner?.src || "";
+    const credit = document.querySelector<HTMLAnchorElement>("#banner-credit");
+    const groups = document.querySelectorAll<HTMLElement>("[data-setting]");
+    function save(key: string, value: string) {
+        root.dataset[key] = value;
+        localStorage.setItem(key, value);
+    }
+    function applyScene() {
+        const scene = root.dataset.scene as keyof typeof scenePresets;
+        const plain = scene === "default" && root.dataset.background !== "full";
+        glass.value = localStorage.getItem("glassTransparency") ?? (plain ? "0" : "35");
+        updateGlass();
+        const { banner: image } = scenePresets[scene];
+        const src = scene === "default" ? defaultSrc : url(image.src);
+        if (banner && banner.getAttribute("src") !== src) banner.src = src;
+        root.style.setProperty("--scene-image", `url("${src}")`);
+        if (credit) {
+            credit.hidden = !image.credit.enable || root.dataset.background === "none";
+            credit.href = image.credit.url || "";
+            credit.querySelector("span")!.textContent = image.credit.text;
+        }
+        for (const group of groups) {
+            for (const button of group.querySelectorAll("button")) {
+                button.setAttribute("aria-pressed", String(root.dataset[group.dataset.setting!] === button.value));
+            }
+        }
+        window.dispatchEvent(new Event("scenechange"));
+    }
+    for (const group of groups) {
+        const key = group.dataset.setting!;
+        const buttons = Array.from(group.querySelectorAll("button"));
+        if (!buttons.some(button => button.value === root.dataset[key])) {
+            save(key, key === "scene" ? "default" : key === "background" ? "half" : "none");
+        }
+        for (const button of buttons) {
+            button.onclick = () => {
+                save(key, button.value);
+                if (key === "scene") {
+                    const preset = scenePresets[button.value as keyof typeof scenePresets];
+                    save("background", preset.background);
+                    setHue(preset.hue);
+                }
+                applyScene();
+            };
+        }
+    }
+    applyScene();
+</script>

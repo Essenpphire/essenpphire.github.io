@@ -3,6 +3,7 @@ import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 
+import MusicPlayer from "@components/misc/MusicPlayer.astro";
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import { profileConfig, siteConfig } from "@/config";
 import {
@@ -128,6 +129,11 @@ const bannerOffset =
 					}
 			}
 
+			const root = document.documentElement;
+			root.dataset.scene = localStorage.getItem('scene') || 'default';
+			root.dataset.background = localStorage.getItem('background') || 'half';
+			root.dataset.effect = localStorage.getItem('effect') || 'none';
+
 			// Load the hue from local storage
 			const hue = localStorage.getItem('hue') || configHue;
 			document.documentElement.style.setProperty('--hue', hue);
@@ -153,6 +159,7 @@ const bannerOffset =
 	>
 		<ConfigCarrier></ConfigCarrier>
 		<slot />
+		<MusicPlayer />
 
 		<!-- increase the page height during page transition to prevent the scrolling animation from jumping -->
 		<div id="page-height-extend" class="hidden h-[300vh]"></div>
@@ -166,6 +173,9 @@ const bannerOffset =
 }}>
 @tailwind components;
 @layer components {
+	#banner-wrapper {
+        mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+    }
 	.enable-banner.is-home #banner-wrapper {
 		@apply h-[var(--banner-height-home)] translate-y-[var(--banner-height-extend)]
 	}
@@ -179,13 +189,13 @@ const bannerOffset =
 	.enable-banner #banner {
 		@apply h-[var(--banner-height-home)] translate-y-[var(--bannerOffset)]
 	}
-	.enable-banner.is-home #main-grid {
+	html[data-background=half] .enable-banner.is-home #main-grid {
 		@apply translate-y-[var(--banner-height-extend)];
 	}
-	.enable-banner #top-row {
+	html[data-background=half] .enable-banner #top-row {
 		@apply h-[calc(var(--banner-height-home)_-_4.5rem)] transition-all duration-300
 	}
-	.enable-banner.is-home #sidebar-sticky {
+	html[data-background=half] .enable-banner.is-home #sidebar-sticky {
 		@apply top-[calc(1rem_-_var(--banner-height-extend))]
 	}
 	.navbar-hidden {
@@ -256,7 +266,7 @@ function disableAnimation() {
 }
 */
 
-const bannerEnabled = !!document.getElementById('banner-wrapper')
+const bannerEnabled = () => document.documentElement.dataset.background === 'half' && !!document.getElementById('banner-wrapper')
 
 function setClickOutsideToClose(panel: string, ignores: string[]) {
 	document.addEventListener("click", event => {
@@ -272,7 +282,6 @@ function setClickOutsideToClose(panel: string, ignores: string[]) {
 		panelDom!.classList.add("float-panel-closed");
 	});
 }
-setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
 setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
 
@@ -392,7 +401,7 @@ const setup = () => {
 		document.documentElement.style.setProperty('--content-delay', '0ms')
 
 		// prevent elements from overlapping the navbar
-		if (!bannerEnabled) {
+		if (!bannerEnabled()) {
 			return
 		}
 		let threshold = window.innerHeight * (BANNER_HEIGHT / 100) - 72 - 16
@@ -468,7 +477,7 @@ function scrollFunction() {
 		}
 	}
 
-	if (bannerEnabled && toc) {
+	if (bannerEnabled() && toc) {
 		if (document.body.scrollTop > bannerHeight || document.documentElement.scrollTop > bannerHeight) {
 			toc.classList.remove('toc-hide')
 		} else {
@@ -476,7 +485,11 @@ function scrollFunction() {
 		}
 	}
 
-	if (!bannerEnabled) return
+	if (!bannerEnabled()) {
+		navbar?.classList.remove('navbar-hidden')
+		toc?.classList.remove('toc-hide')
+		return
+	}
 	if (navbar) {
 		const NAVBAR_HEIGHT = 72
 		const MAIN_PANEL_EXCESS_HEIGHT = MAIN_PANEL_OVERLAPS_BANNER_HEIGHT * 16			// The height the main panel overlaps the banner
@@ -494,6 +507,7 @@ function scrollFunction() {
 	}
 }
 window.onscroll = scrollFunction
+window.addEventListener('scenechange', scrollFunction)
 
 window.onresize = () => {
 	// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
