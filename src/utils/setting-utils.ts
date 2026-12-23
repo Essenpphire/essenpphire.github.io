@@ -4,13 +4,14 @@ import {
 	DEFAULT_THEME,
 	LIGHT_MODE,
 } from "@constants/constants.ts";
-import { expressiveCodeConfig } from "@/config";
+import { defaultScene, expressiveCodeConfig, scenePresets } from "@/config";
 import type { LIGHT_DARK_MODE } from "@/types/config";
 
 export function getDefaultHue(): number {
-	const fallback = "250";
-	const configCarrier = document.getElementById("config-carrier");
-	return Number.parseInt(configCarrier?.dataset.hue || fallback, 10);
+	const scene = document.documentElement.dataset.scene as
+		| keyof typeof scenePresets
+		| undefined;
+	return (scenePresets[scene ?? defaultScene] ?? scenePresets[defaultScene]).hue;
 }
 
 export function getHue(): number {

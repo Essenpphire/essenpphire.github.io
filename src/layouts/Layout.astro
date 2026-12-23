@@ -5,7 +5,7 @@ import "@fontsource/roboto/700.css";
 
 import MusicPlayer from "@components/misc/MusicPlayer.astro";
 import ConfigCarrier from "@components/ConfigCarrier.astro";
-import { profileConfig, siteConfig } from "@/config";
+import { defaultScene, profileConfig, scenePresets, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
 	BANNER_HEIGHT,
@@ -39,6 +39,9 @@ const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
 // defines global css variables
 // why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
 const configHue = siteConfig.themeColor.hue;
+const sceneHues = Object.fromEntries(
+	Object.entries(scenePresets).map(([key, preset]) => [key, preset.hue]),
+);
 if (!banner || typeof banner !== "string" || banner.trim() === "") {
 	banner = siteConfig.banner.src;
 }
@@ -111,7 +114,7 @@ const bannerOffset =
 		))}
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
+		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue, defaultScene, sceneHues}}>
 			// Load the theme from local storage
 			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
 			switch (theme) {
@@ -131,12 +134,19 @@ const bannerOffset =
 
 			const root = document.documentElement;
 			root.toggleAttribute('data-music-disabled', localStorage.getItem('musicPlayer') === 'false');
-			root.dataset.scene = localStorage.getItem('scene') || 'default';
+			// Clear the auto-saved hue once when the site's default scene changes,
+			// unless the visitor already chose a scene explicitly.
+			if (localStorage.getItem('sceneDefaults') !== defaultScene) {
+				if (!localStorage.getItem('scene')) localStorage.removeItem('hue');
+				localStorage.setItem('sceneDefaults', defaultScene);
+			}
+			const scene = localStorage.getItem('scene') || defaultScene;
+			root.dataset.scene = scene;
 			root.dataset.background = localStorage.getItem('background') || 'half';
 			root.dataset.effect = localStorage.getItem('effect') || 'none';
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
+			// Load the hue from local storage, falling back to the current scene's hue
+			const hue = localStorage.getItem('hue') || (sceneHues[scene] ?? configHue);
 			document.documentElement.style.setProperty('--hue', hue);
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text

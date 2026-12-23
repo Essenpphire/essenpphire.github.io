@@ -60,6 +60,8 @@ export const scenePresets = {
 	},
 } as const;
 
+export const defaultScene: keyof typeof scenePresets = "feiyun";
+
 export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,

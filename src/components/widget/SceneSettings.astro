@@ -1,7 +1,7 @@
 ---
 import { icons as solid } from "@iconify-json/fa6-solid";
 import { Icon } from "astro-icon/components";
-import { scenePresets, siteConfig } from "../../config";
+import { defaultScene, scenePresets } from "../../config";
 import DisplaySettings from "./DisplaySettings.svelte";
 
 const resetIcon = {
@@ -45,7 +45,7 @@ const groups = [
                 </label>
             ))}
         </fieldset>}
-        {index === 0 && <DisplaySettings client:load defaultHue={siteConfig.themeColor.hue} resetIcon={resetIcon} />}
+        {index === 0 && <DisplaySettings client:load defaultHue={scenePresets[defaultScene].hue} resetIcon={resetIcon} />}
     </section>
 ))}
 
@@ -79,7 +79,7 @@ const groups = [
 </style>
 
 <script>
-    import { scenePresets } from "../../config";
+    import { defaultScene, scenePresets } from "../../config";
     import { setHue } from "../../utils/setting-utils";
     import { url } from "../../utils/url-utils";
 
@@ -163,7 +163,7 @@ const groups = [
         const key = group.dataset.setting!;
         const buttons = Array.from(group.querySelectorAll("button"));
         if (!buttons.some(button => button.value === root.dataset[key])) {
-            save(key, key === "scene" ? "default" : key === "background" ? "half" : "none");
+            save(key, key === "scene" ? defaultScene : key === "background" ? "half" : "none");
         }
         for (const button of buttons) {
             button.onclick = () => {
